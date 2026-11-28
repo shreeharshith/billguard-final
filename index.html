@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BillGuard – Hospital bill checker & recovery tracker</title>
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#14231e;--mute:#5b6b65;--line:#d6dfdb;--brand:#0f6b57;--brand-ink:#fff;--warn:#b4531a;--warnbg:#fdeee3;--bad:#b3261e;--badbg:#fde8e6;--ok:#1f7a45;--okbg:#e3f4ea;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1815;--card:#16241f;--ink:#e8f1ed;--mute:#9bb0a8;--line:#2a3b35;--brand:#4cc3a4;--brand-ink:#08241c;--warn:#f0a36b;--warnbg:#3a2616;--bad:#ff8a80;--badbg:#3d1a17;--ok:#6fd49a;--okbg:#14301f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1815;--card:#16241f;--ink:#e8f1ed;--mute:#9bb0a8;--line:#2a3b35;--brand:#4cc3a4;--brand-ink:#08241c;--warn:#f0a36b;--warnbg:#3a2616;--bad:#ff8a80;--badbg:#3d1a17;--ok:#6fd49a;--okbg:#14301f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3","Segoe UI",system-ui,sans-serif}
+h1,h2,h3{font-family:"Merriweather","Georgia",serif;line-height:1.25;margin:0}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+header h1{font-size:1.6rem}
+header p{color:var(--mute);margin:.3rem 0 0}
+nav{display:flex;gap:6px;margin:16px 0;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:6px 0;z-index:5}
+nav button{flex:1;padding:10px 6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+nav button[aria-selected=true]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.card h2{font-size:1.1rem;margin-bottom:8px}
+label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:2px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.btn{padding:10px 14px;border:0;border-radius:10px;background:var(--brand);color:var(--brand-ink);font:inherit;font-weight:700;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.mic.rec{background:var(--bad);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.sum div{border-radius:10px;padding:10px 4px;background:var(--bg)}
+.sum b{display:block;font-size:1.25rem}
+.sum span{font-size:.78rem;color:var(--mute)}
+.sum .claim{background:var(--badbg);color:var(--bad)}
+.item{border:1px solid var(--line);border-left-width:6px;border-radius:10px;padding:10px;margin-top:8px}
+.item.ok{border-left-color:var(--ok)}.item.q{border-left-color:var(--warn)}.item.bad{border-left-color:var(--bad)}.item.na{border-left-color:var(--mute)}
+.item .top{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.tag{font-size:.75rem;padding:2px 8px;border-radius:99px;font-weight:700;white-space:nowrap}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.q{background:var(--warnbg);color:var(--warn)}.tag.bad{background:var(--badbg);color:var(--bad)}.tag.na{background:var(--bg);color:var(--mute)}
+.item ul{margin:6px 0 0;padding-left:18px;color:var(--mute);font-size:.92rem}
+.item .del{background:none;border:0;color:var(--mute);cursor:pointer;font:inherit;text-decoration:underline;padding:0}
+.hint{font-size:.85rem;color:var(--mute)}
+.note{background:var(--warnbg);color:var(--ink);border-radius:10px;padding:10px;font-size:.9rem}
+.alert{background:var(--badbg);border-left:6px solid var(--bad);border-radius:10px;padding:10px;margin-bottom:10px}
+.help{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.help:first-of-type{border-top:0}
+.help a.btn{text-decoration:none;display:inline-block;white-space:nowrap}
+.help small{display:block;color:var(--mute)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:8px;overflow-x:auto}
+.bars div{flex:0 0 22px;background:var(--brand);border-radius:4px 4px 0 0;min-height:3px;position:relative}
+.bars div.hi{background:var(--bad)}
+.bars span{position:absolute;bottom:-18px;left:0;font-size:.65rem;color:var(--mute)}
+textarea.letter{min-height:220px;font-size:.9rem}
+#pop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;align-items:center;justify-content:center;padding:16px}
+#pop.on{display:flex}
+#pop .pbox{background:var(--card);border:2px solid var(--bad);border-radius:14px;padding:16px;max-width:460px;width:100%;max-height:90vh;overflow:auto}
+#pop h2{color:var(--bad);margin-bottom:6px}
+nav button{font-size:.82rem;padding:10px 2px}
+.chk{display:inline-flex;gap:5px;align-items:center;color:var(--ink);font-size:.95rem;margin:0}
+.chk input{width:auto}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--brand);color:var(--brand-ink);border-radius:12px;padding:12px;display:none;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;font-weight:700}
+#toast.on{display:flex}
+#toast button{border:0;border-radius:8px;padding:8px 10px;font:inherit;font-weight:700;cursor:pointer;background:var(--card);color:var(--ink)}
+#chat{display:flex;flex-direction:column;gap:8px;margin:10px 0;max-height:46vh;overflow:auto}
+.msg{padding:9px 12px;border-radius:12px;max-width:88%;white-space:pre-wrap}
+.msg.u{align-self:flex-end;background:var(--brand);color:var(--brand-ink)}
+.msg.a{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>BillGuard</h1>
+<p>Check your hospital bill line by line, track recovery, and know exactly who to call if you were overcharged.</p>
+</header>
+<nav role="tablist">
+<button role="tab" aria-selected="true" data-t="bill">Bill check</button>
+<button role="tab" aria-selected="false" data-t="rec">Recovery</button>
+<button role="tab" aria-selected="false" data-t="rem">Reminders</button>
+<button role="tab" aria-selected="false" data-t="fun">Fun</button>
+<button role="tab" aria-selected="false" data-t="help">Helplines</button>
+</nav>
+
+<section id="bill" class="on">
+<div class="card"><h2>Scan your bill</h2>
+<p class="hint">Take a clear photo of the itemised bill. BillGuard reads each line, looks up its built-in reference prices and checks for overcharges. The photo is sent to Claude to read the text and is not stored.</p>
+<div class="row"><button class="btn" id="scanBtn" type="button">📷 Take photo of bill</button><button class="btn alt" id="scanGal" type="button">🖼️ Choose from gallery</button><input id="scanCam" type="file" accept="image/*" capture="environment" hidden><input id="scanFile" type="file" accept="image/*" hidden></div>
+<p class="hint" id="scanSt" role="status">Bill has several pages? Scan one page at a time. Each scan adds to the same list.</p></div>
+<div class="card">
+<h2>Prescribed medicines</h2>
+<label for="rx">Type or speak the medicines on the doctor’s prescription, one per line</label>
+<textarea id="rx" rows="3" placeholder="Paracetamol 650&#10;Pantoprazole 40"></textarea>
+<div class="row"><button class="btn alt mic" data-mic="rx" type="button">🎤 Speak prescription</button></div>
+</div>
+
+<div class="card">
+<h2>Add a bill line</h2>
+<div class="row" style="margin-top:0">
+<button class="btn mic" id="micItem" type="button">🎤 Speak a bill line</button>
+<span class="hint" id="micStatus">Say: “Paracetamol 650, quantity 10, price 12”</span>
+</div>
+<div class="grid" style="margin-top:10px">
+<div style="grid-column:span 2"><label for="n">Item name</label><input id="n" placeholder="e.g. Paracetamol 650"></div>
+<div><label for="c">Type</label><select id="c"><option value="med">Medicine</option><option value="test">Test / scan</option><option value="room">Room / nursing</option><option value="proc">Procedure / doctor</option><option value="other">Other</option></select></div>
+<div><label for="q">Quantity / days</label><input id="q" type="number" min="1" value="1"></div>
+<div><label for="p">Billed price each (₹)</label><input id="p" type="number" min="0" step="any"></div>
+<div><label for="m">Your own MRP (optional)</label><input id="m" type="number" min="0" step="any" placeholder="leave empty"></div>
+</div>
+<div class="row"><button class="btn" id="add" type="button">Add line</button><button class="btn alt" id="demo" type="button">Load sample bill</button><button class="btn alt" id="clear" type="button">Clear all</button></div>
+<p class="hint">BillGuard already knows typical maximum prices for common medicines and tests, so you only enter what was billed. The built-in prices are indicative (compiled from typical Indian retail and lab rates, not an official list): a small excess is marked “Question this”, and only large gaps count as overcharge. If you have the MRP printed on the strip, enter it to override.</p>
+</div>
+
+<div class="card">
+<h2>Result</h2>
+<div class="sum">
+<div><b id="sT">₹0</b><span>Total billed</span></div>
+<div class="claim"><b id="sX">₹0</b><span>To dispute</span></div>
+<div><b id="sF">0</b><span>Lines flagged</span></div>
+</div>
+<div id="list"></div>
+<div id="empty" class="hint" style="margin-top:10px">No lines yet. Add one above or load the sample bill.</div>
+</div>
+
+<div class="card" id="actions" hidden>
+<h2>Next step</h2>
+<p class="hint">BillGuard cannot take money back or file complaints for you. It prepares the evidence; you or a family member sends it. Ask for the itemised bill and pay only the undisputed part if the hospital agrees to review.</p>
+<div class="row"><button class="btn" id="mkLetter" type="button">Write query letter</button><button class="btn alt" onclick="go('help')" type="button">Open helplines</button></div>
+<textarea id="letter" class="letter" hidden aria-label="Query letter"></textarea>
+<div class="row" id="lrow" hidden><button class="btn" id="copy" type="button">Copy letter</button><a class="btn alt" id="mail" style="text-decoration:none" href="#">Email it</a></div>
+</div>
+<p class="note">This is a checking aid, not medical or legal advice. A flag means “ask for an explanation”, not “wrong”. Never stop or change medicine without asking your doctor.</p>
+</section>
+
+<section id="rec">
+<div class="card">
+<h2>Daily recovery log</h2>
+<div class="grid">
+<div><label for="rd">Date</label><input id="rd" type="date"></div>
+<div><label for="rp">Pain (0–10)</label><input id="rp" type="number" min="0" max="10" value="3"></div>
+<div><label for="rt">Temperature (°C)</label><input id="rt" type="number" step="0.1" min="34" max="42" value="36.8"></div>
+<div><label for="re">Energy (1–5)</label><input id="re" type="number" min="1" max="5" value="3"></div>
+</div>
+<label for="rn" style="margin-top:10px">Notes (symptoms, medicines taken, doctor’s advice)</label>
+<textarea id="rn" rows="2"></textarea>
+<div class="row"><button class="btn" id="saveR" type="button">Save today’s entry</button><button class="btn alt mic" data-mic="rn" type="button">🎤 Speak note</button></div>
+</div>
+<div id="rAlert"></div>
+<div class="card">
+<h2>Pain trend</h2>
+<div id="trend" class="hint">Save at least one entry to see the trend.</div>
+<p class="hint" id="rSum"></p>
+</div>
+<div class="card"><h2>History</h2><div id="rHist" class="hint">No entries yet.</div></div>
+<p class="note">If recovery is slower than your doctor expected, bring this log to a follow-up or a second opinion. Seek emergency care for severe pain, breathlessness, heavy bleeding or fever that keeps rising.</p>
+</section>
+
+<section id="rem">
+<div class="card"><h2>Today’s doses</h2><div id="rsum" class="hint"></div><div id="rlist" class="hint">No reminders yet. Add a medicine below.</div></div>
+<div class="card">
+<h2>Add a medicine reminder</h2>
+<div class="grid">
+<div style="grid-column:span 2"><label for="rmn">Medicine</label><input id="rmn" placeholder="e.g. Pantoprazole 40"></div>
+<div><label for="rmd">Dose / note</label><input id="rmd" placeholder="1 tablet after food"></div>
+<div><label for="rmk">Number of days</label><input id="rmk" type="number" min="1" placeholder="optional"></div>
+</div>
+<label style="margin-top:10px">Times</label>
+<div class="row" style="margin-top:0"><label class="chk"><input type="checkbox" class="tm" value="08:00" checked> 8 am</label><label class="chk"><input type="checkbox" class="tm" value="14:00"> 2 pm</label><label class="chk"><input type="checkbox" class="tm" value="21:00" checked> 9 pm</label><label class="chk">Other <input id="rmc" type="time" style="width:auto" aria-label="Other time"></label></div>
+<div class="row"><button class="btn" id="rmAdd" type="button">Add reminder</button><button class="btn alt" id="rmImp" type="button">Import from prescription list</button><button class="btn alt mic" id="rmMic" type="button">🎤 Speak name</button></div>
+</div>
+<div class="card"><h2>Your medicines</h2><div id="mlist" class="hint"></div>
+<div class="row"><button class="btn" id="rmNotif" type="button">Turn on alerts</button><button class="btn alt" id="ics" type="button">Download phone calendar (.ics)</button></div>
+<p class="hint">Alerts (sound, vibration, pop-up) work only while this page is open. For alarms that ring even when it is closed, download the calendar file and open it on your phone.</p></div>
+<p class="note">Take medicines exactly as your doctor prescribed. BillGuard does not set or change doses. If you miss a dose, ask your doctor or pharmacist what to do rather than doubling up.</p>
+</section>
+
+<section id="fun">
+<div class="card"><h2>Feel-good corner</h2>
+<p class="hint">Jokes, riddles, trivia and stories to pass the time while you rest. Just for fun, not medical advice.</p>
+<div class="grid"><div><label for="fl">Language</label><select id="fl"><option>English</option><option>Telugu</option><option>Hindi</option></select></div></div>
+<div class="row"><button class="btn alt" data-p="Tell me a clean, funny joke." type="button">😄 Joke</button><button class="btn alt" data-p="Give me a fun riddle and wait for my answer." type="button">🧩 Riddle</button><button class="btn alt" data-p="Start a fun 5-question trivia quiz. Ask one question at a time." type="button">🎯 Quiz</button><button class="btn alt" data-p="Tell me a short, cheerful story of about 120 words." type="button">📖 Story</button><button class="btn alt" data-p="Let us play a word association game. You start." type="button">🔤 Word game</button><button class="btn alt" data-p="I am bored while resting. Cheer me up." type="button">🌈 Cheer me up</button></div>
+<div id="chat" aria-live="polite"></div>
+<div class="row"><input id="chatIn" placeholder="Say something…" aria-label="Message" style="flex:1;min-width:150px"><button class="btn" id="send" type="button">Send</button><button class="btn alt mic" data-mic="chatIn" type="button">🎤</button></div>
+</div>
+</section>
+
+<section id="help">
+<div class="card">
+<h2>Who to contact</h2>
+<p class="hint">Tap to call. Numbers can change, so confirm on the official site if a line does not connect.</p>
+<div class="help"><div><b>National Consumer Helpline</b><small>Overcharging, billing disputes. Toll-free, many languages.</small></div><a class="btn" href="tel:1915">Call 1915</a></div>
+<div class="help"><div><b>NCH (alternate toll-free)</b><small>Same service, 1800-11-4000</small></div><a class="btn alt" href="tel:18001114000">Call</a></div>
+<div class="help"><div><b>NPPA Pharma Jan Samadhan</b><small>Medicines sold above the government ceiling price.</small></div><a class="btn" href="tel:1800111255">1800-111-255</a></div>
+<div class="help"><div><b>IRDAI grievance line</b><small>If an insurer or cashless claim is involved.</small></div><a class="btn" href="tel:155255">Call 155255</a></div>
+<div class="help"><div><b>Ambulance / emergency</b><small>Any medical emergency.</small></div><a class="btn alt" href="tel:108">Call 108</a></div>
+</div>
+<div class="card">
+<h2>Escalation order</h2>
+<ol>
+<li>Ask the billing desk for an itemised bill and the written rate list.</li>
+<li>Send the query letter to the hospital’s grievance officer and keep a dated copy.</li>
+<li>Call the consumer helpline (1915) and register a complaint.</li>
+<li>Complain to the state Clinical Establishments or medical council authority.</li>
+<li>File a case with the District Consumer Commission (e-Daakhil at edaakhil.nic.in).</li>
+</ol>
+<p class="hint">Telangana patients can also approach the Telangana Medical Council for conduct complaints.</p>
+</div>
+</section>
+</div>
+
+<div id="pop" role="alertdialog" aria-modal="true" aria-labelledby="popT"><div class="pbox"><h2 id="popT">Possible overcharge found</h2>
+<p><b id="nbad"></b> bill line(s) look overpriced or duplicated, about <b id="amt"></b> in total. These official helplines handle exactly this:</p>
+<div class="help"><div><b>National Consumer Helpline</b><small>Billing complaints, free</small></div><a class="btn" href="tel:1915">Call 1915</a></div>
+<div class="help"><div><b>Medicine overpricing</b><small>NPPA Pharma Jan Samadhan</small></div><a class="btn" href="tel:1800111255">Call</a></div>
+<div class="help"><div><b>Insurance claim problem</b><small>IRDAI grievance line</small></div><a class="btn" href="tel:155255">Call</a></div>
+<div class="row"><button class="btn alt" id="popLetter" type="button">Write query letter</button><button class="btn alt" id="popClose" type="button">Close</button></div>
+<p class="hint">Flags use indicative prices. Keep your itemised bill and prescription ready when you call. BillGuard cannot place the call or recover money for you.</p></div></div>
+<script>
+var $=function(i){return document.getElementById(i)};
+/* Indicative maximum price per unit (₹): [pattern, name, price] */
+var DB=[
+[/paracetamol.*\b(iv|infusion)\b|paracetamol.*100 ?ml/,"Paracetamol IV infusion",60],
+[/paracetamol.*650|dolo.*650/,"Paracetamol 650 tablet",3],[/paracetamol.*500|crocin/,"Paracetamol 500 tablet",2.5],[/paracetamol|dolo/,"Paracetamol tablet",3],
+[/azithro/,"Azithromycin 500 tablet",45],[/amoxi.*clav|augmentin|clavam/,"Amoxicillin-clavulanate 625",30],[/amoxicillin/,"Amoxicillin capsule",12],
+[/cefixime|taxim/,"Cefixime 200 tablet",22],[/ceftriaxone|monocef/,"Ceftriaxone 1 g injection",110],[/cefuroxime/,"Cefuroxime 500 tablet",55],
+[/pantoprazole.*(inj|iv)|pantop.*inj/,"Pantoprazole 40 injection",65],[/pantoprazole|pan ?40|pantocid|pantop/,"Pantoprazole 40 tablet",15],[/omeprazole|omez/,"Omeprazole 20 capsule",9],
+[/ondansetron.*inj|emeset.*inj/,"Ondansetron injection",18],[/ondansetron|ondem|emeset/,"Ondansetron 4 tablet",7],[/domperidone|domstal/,"Domperidone 10 tablet",4],
+[/metformin|glycomet/,"Metformin 500 tablet",4],[/glimepiride|amaryl/,"Glimepiride 2 tablet",9],
+[/atorvastatin.*40/,"Atorvastatin 40 tablet",22],[/atorvastatin|atorva/,"Atorvastatin 10/20 tablet",16],[/rosuvastatin|rosuvas/,"Rosuvastatin 10 tablet",22],
+[/amlodipine|amlong/,"Amlodipine 5 tablet",5],[/telmisartan|telma/,"Telmisartan 40 tablet",12],[/losartan|losar/,"Losartan 50 tablet",8],
+[/clopidogrel|clopilet/,"Clopidogrel 75 tablet",12],[/aspirin|ecosprin/,"Aspirin 75 tablet",3],
+[/levocetirizine|levocet/,"Levocetirizine 5 tablet",7],[/cetirizine|cetzine/,"Cetirizine 10 tablet",3.5],[/montelukast/,"Montelukast 10 tablet",20],
+[/ibuprofen|brufen/,"Ibuprofen 400 tablet",3],[/diclofenac.*inj|voveran.*inj/,"Diclofenac injection",20],[/diclofenac|voveran/,"Diclofenac 50 tablet",4],[/aceclofenac/,"Aceclofenac tablet",9],
+[/ciprofloxacin|ciplox/,"Ciprofloxacin 500 tablet",10],[/levofloxacin|levoflox/,"Levofloxacin 500 tablet",22],[/metronidazole|flagyl/,"Metronidazole 400 tablet",3],[/doxycycline|doxy/,"Doxycycline 100 capsule",12],
+[/pregabalin|lyrica/,"Pregabalin 75 capsule",20],[/thyroxine|thyronorm|eltroxin/,"Thyroxine tablet",3],[/tramadol.*inj/,"Tramadol injection",25],[/enoxaparin|clexane/,"Enoxaparin 40 mg injection",750],
+[/vitamin d ?(level|test|total)|25 ?oh/,"Vitamin D blood test",1800],[/b12 ?(level|test)|vitamin b12 ?(level|test)/,"Vitamin B12 blood test",1500],
+[/methylcobalamin|b12/,"Methylcobalamin tablet",12],[/vitamin d3|cholecalciferol/,"Vitamin D3 capsule",45],[/calcium/,"Calcium tablet",10],
+[/normal saline|nacl|\bns\b/,"Normal saline 500 ml",45],[/ringer|\brl\b/,"Ringer lactate 500 ml",50],[/\bdns\b|dextrose/,"Dextrose saline 500 ml",50],
+[/cbc|complete blood|hemogram/,"CBC",500],[/hemoglobin|haemoglobin/,"Haemoglobin",200],[/hba1c|glycosylated/,"HbA1c",700],[/blood sugar|glucose|\b(fbs|rbs|ppbs)\b/,"Blood glucose",150],
+[/lipid/,"Lipid profile",1000],[/\blft\b|liver function/,"Liver function test",1000],[/\b(kft|rft)\b|kidney function|renal function/,"Kidney function test",1000],
+[/creatinine/,"Serum creatinine",300],[/urea/,"Blood urea",250],[/electrolyte|sodium potassium/,"Electrolytes",600],[/\btsh\b|thyroid/,"TSH / thyroid",500],
+[/urine (routine|r ?e|analysis)|urine r\b/,"Urine routine",250],[/dengue/,"Dengue test",1200],[/malaria/,"Malaria test",500],[/widal/,"Widal",400],[/\bcrp\b|c reactive/,"CRP",800],[/\besr\b/,"ESR",200],
+[/blood culture/,"Blood culture",1800],[/d ?dimer/,"D-dimer",1800],[/troponin/,"Troponin",1800],[/covid|rt ?pcr/,"COVID RT-PCR",600],[/\b(ecg|ekg)\b/,"ECG",500],[/2d ?echo|echocardio/,"2D Echo",3000],
+[/chest x ?ray|x ?ray.*chest|cxr/,"Chest X-ray",700],[/x ?ray/,"X-ray",800],[/\busg\b|ultrasound|sonography/,"Ultrasound",1800],
+[/\bct\b.*(head|brain)/,"CT head",5000],[/\bct\b.*chest/,"CT chest",6000],[/\bct\b.*abdomen/,"CT abdomen",7000],[/\bmri\b.*brain/,"MRI brain",9500],[/\bmri\b/,"MRI scan",10000]];
+function lookup(name){var nm=name.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();for(var i=0;i<DB.length;i++)if(DB[i][0].test(nm))return{u:DB[i][2],n:DB[i][1]};return null}
+var KEY="billguard.v1",S={items:[],rx:"",logs:[]};
+try{var raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function inr(n){return "₹"+Math.round(n).toLocaleString("en-IN")}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function norm(s){return s.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()}
+
+function go(t){document.querySelectorAll("section").forEach(function(s){s.classList.toggle("on",s.id===t)});document.querySelectorAll("nav button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.t===t)});window.scrollTo(0,0)}
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){go(b.dataset.t)}});
+
+var UNBUNDLED=["glove","syringe","cotton","gauze","mask","service charge","admission","registration","file charge","consumable","bed sheet","disposable","dressing","iv set","cannula","sanitiz","biomedical","waste","laundry","attendant","documentation","admin"];
+function analyse(){
+  var rxList=S.rx.split(/\n/).map(norm).filter(Boolean);
+  var seen={};
+  return S.items.map(function(it){
+    var f=[],lvl="ok",tot=it.q*it.p,dispute=0,nm=norm(it.n);
+    function up(l){var o={ok:0,na:1,q:2,bad:3};if(o[l]>o[lvl])lvl=l}
+    var own=it.m>0,ref=own?{u:it.m}:lookup(it.n);
+    if(ref){var r=ref.u,hi=own?1:(it.c==="test"?1.3:1.2),sure=own||it.p>r*2;
+      if(it.p>r*hi){var d=(it.p-r)*it.q;if(sure){dispute+=d;up("bad")}else up("q");
+        f.push("Billed "+inr(it.p)+" each; "+(own?"the MRP is ":"the typical maximum is about ")+inr(r)+"."+(sure?" Excess: "+inr(d)+".":" Check the MRP on the strip or the quoted rate."))}
+    }else{up("na");f.push("Not in the built-in price list. Ask the hospital for the MRP or rate card.")}
+    var key=nm+"|"+it.c;
+    if(seen[key]){up("bad");dispute+=tot;f.push("Appears more than once on the bill. Ask whether this is a duplicate; second entry counted as disputed.")}seen[key]=1;
+    if(UNBUNDLED.some(function(w){return nm.indexOf(w)>-1})){up("q");dispute+=tot;f.push("Usually included in room, nursing or procedure charges. Ask why it is billed separately.")}
+    if(it.c==="med"&&rxList.length){
+      var hit=rxList.some(function(r){var a=r.split(" ")[0],b=nm.split(" ")[0];return a&&b&&(a===b||a.indexOf(b)===0||b.indexOf(a)===0)});
+      if(!hit){up("q");f.push("Not found in the prescription list. Ask for the doctor’s order for this medicine.")}
+    }
+    if(it.c==="room"&&it.q>S.stayDays&&S.stayDays){up("q");f.push("Billed for more days than the stay you recorded.")}
+    if(it.q>30&&it.c==="med"){up("q");f.push("Large quantity. Confirm it matches what was actually given.")}
+    if(it.c==="med"&&!f.length)f.push("Price within MRP and prescribed.");
+    return {it:it,lvl:lvl,f:f,tot:tot,dispute:dispute};
+  });
+}
+var LBL={ok:"Looks OK",q:"Question this",bad:"Overcharge",na:"Can’t verify"};
+function render(){
+  var A=analyse(),T=0,X=0,F=0;
+  $("list").innerHTML=A.map(function(a,i){
+    T+=a.tot;X+=a.dispute;if(a.lvl==="q"||a.lvl==="bad")F++;
+    return '<div class="item '+a.lvl+'"><div class="top"><span>'+esc(a.it.n)+' <span class="hint">× '+a.it.q+' @ '+inr(a.it.p)+'</span></span><span class="tag '+a.lvl+'">'+LBL[a.lvl]+'</span></div>'+(a.f.length?'<ul><li>'+a.f.map(esc).join("</li><li>")+'</li></ul>':'')+'<div class="hint">Line total '+inr(a.tot)+' · <button class="del" data-i="'+i+'" type="button">Remove</button></div></div>'}).join("");
+  $("empty").style.display=A.length?"none":"block";
+  $("actions").hidden=!A.length;
+  $("sT").textContent=inr(T);$("sX").textContent=inr(X);$("sF").textContent=F;
+  $("rx").value=S.rx;
+  document.querySelectorAll(".del").forEach(function(b){b.onclick=function(){S.items.splice(+b.dataset.i,1);save();render()}});
+  S._A=A;S._T=T;S._X=X;
+}
+function addItem(o){S.items.push(o);save();render();alertCheck()}
+$("add").onclick=function(){
+  var n=$("n").value.trim(),p=parseFloat($("p").value);
+  if(!n||isNaN(p)){alert("Enter an item name and the billed price.");return}
+  addItem({n:n,c:$("c").value,q:Math.max(1,parseFloat($("q").value)||1),p:p,m:parseFloat($("m").value)||0});
+  ["n","p","m"].forEach(function(i){$(i).value=""});$("q").value=1;
+};
+$("rx").oninput=function(){S.rx=$("rx").value;save();render()};
+$("clear").onclick=function(){if(confirm("Remove all bill lines?")){S.items=[];save();render()}};
+$("demo").onclick=function(){
+  S.rx="Paracetamol 650\nPantoprazole 40\nCeftriaxone 1g";
+  S.items=[
+    {n:"Paracetamol 650",c:"med",q:10,p:12,m:0},
+    {n:"Pantoprazole 40",c:"med",q:5,p:14,m:0},
+    {n:"Atorvastatin 20",c:"med",q:10,p:28,m:0},
+    {n:"Pantoprazole 40",c:"med",q:5,p:14,m:0},
+    {n:"CBC",c:"test",q:1,p:1200,m:0},
+    {n:"Surgical gloves",c:"other",q:12,p:60,m:0},
+    {n:"Service charges",c:"other",q:1,p:2500,m:0},
+    {n:"General ward bed",c:"room",q:3,p:3000,m:0}];
+  S.stayDays=2;save();render();alertCheck()};
+$("mkLetter").onclick=function(){
+  var A=S._A.filter(function(a){return a.lvl==="q"||a.lvl==="bad"});
+  var L="To,\nThe Grievance Officer / Billing Manager\n[Hospital name, address]\n\nDate: "+new Date().toLocaleDateString("en-IN")+"\nPatient: [name]    Admission no.: [number]\n\nSubject: Request for explanation of charges on my bill\n\nI request a written explanation, with supporting documents (doctor’s order, rate list or package quote), for the following items:\n\n";
+  A.forEach(function(a,i){L+=(i+1)+". "+a.it.n+" – "+a.it.q+" × "+inr(a.it.p)+" = "+inr(a.tot)+"\n   Concern: "+a.f.join(" ")+"\n"});
+  L+="\nPotentially disputed amount: "+inr(S._X)+" of total "+inr(S._T)+".\n\nPlease share the itemised bill and the rate list applicable to my admission. I will pay the undisputed portion and request that the disputed amount be reviewed and corrected. If unresolved within 7 days, I will approach the National Consumer Helpline (1915), the state clinical establishments authority and the Consumer Commission.\n\nSincerely,\n[Name, phone]";
+  $("letter").value=L;$("letter").hidden=false;$("lrow").hidden=false;
+  $("mail").href="mailto:?subject="+encodeURIComponent("Request for explanation of charges")+"&body="+encodeURIComponent(L);
+};
+$("copy").onclick=function(){$("letter").select();try{navigator.clipboard.writeText($("letter").value)}catch(e){document.execCommand("copy")}this.textContent="Copied"};
+
+/* Voice */
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null;
+function listen(btn,done){
+  if(!SR){alert("Voice input is not supported in this browser. Try Chrome or Edge.");return}
+  if(rec){rec.stop();return}
+  rec=new SR();rec.lang="en-IN";rec.interimResults=false;
+  btn.classList.add("rec");var old=btn.textContent;btn.textContent="🎤 Listening… tap to stop";
+  rec.onresult=function(e){done(e.results[0][0].transcript)};
+  rec.onerror=function(){$("micStatus").textContent="Could not hear that. Try again."};
+  rec.onend=function(){rec=null;btn.classList.remove("rec");btn.textContent=old};
+  rec.start();
+}
+function num(t,re){var m=t.match(re);return m?parseFloat(m[1]):null}
+$("micItem").onclick=function(){listen(this,function(t){
+  var l=t.toLowerCase(),q=num(l,/(?:quantity|qty|tablets?|days?|nos?)\s*(\d+)/)||num(l,/(\d+)\s*(?:tablets?|strips?|days?|units?)/),
+  m=num(l,/(?:mrp|reference)\s*(?:rupees?|rs\.?|₹)?\s*(\d+(?:\.\d+)?)/),
+  p=num(l,/(?:price|rate|charged|billed)\s*(?:rupees?|rs\.?|₹)?\s*(\d+(?:\.\d+)?)/);
+  var name=l.replace(/(quantity|qty|price|rate|mrp|reference|charged|billed)\s*(rupees?|rs\.?|₹)?\s*\d+(\.\d+)?/g,"").replace(/\d+\s*(tablets?|strips?|days?|units?)/g,"").replace(/[,]+/g," ").replace(/\s+/g," ").trim();
+  $("n").value=name;if(q)$("q").value=q;if(p!=null)$("p").value=p;if(m!=null)$("m").value=m;
+  $("micStatus").textContent="Heard: “"+t+"”. Check the fields, then tap Add line."})};
+document.querySelectorAll("[data-mic]").forEach(function(b){b.onclick=function(){var el=$(b.dataset.mic);listen(b,function(t){el.value=(el.value?el.value+"\n":"")+t;el.dispatchEvent(new Event("input"))})}});
+
+/* Recovery */
+$("rd").value=new Date().toISOString().slice(0,10);
+function renderR(){
+  var L=S.logs.slice().sort(function(a,b){return a.d<b.d?-1:1});
+  if(!L.length)return;
+  var last=L[L.length-1],al="";
+  if(last.t>=38.5||last.p>=8)al='<div class="alert"><b>Contact your doctor today.</b> Fever of 38.5 °C or more, or pain of 8 or higher, needs medical review. Call 108 for emergencies.</div>';
+  else if(L.length>=3&&L.slice(-3).every(function(x,i,a){return i===0||x.p>=a[i-1].p})&&last.p>=5)al='<div class="alert"><b>Pain is not improving.</b> Three entries in a row show no drop. Mention this at your next review.</div>';
+  $("rAlert").innerHTML=al;
+  $("trend").className="";
+  $("trend").innerHTML='<div class="bars" style="padding-bottom:20px">'+L.slice(-21).map(function(x){return '<div class="'+(x.p>=8?"hi":"")+'" style="height:'+Math.max(3,x.p*10)+'px" title="'+x.d+': pain '+x.p+'"><span>'+x.d.slice(8)+'</span></div>'}).join("")+'</div>';
+  var f=L[0].p,d=last.p-f;
+  $("rSum").textContent=L.length>1?(d<0?"Pain is down "+(-d)+" points since "+L[0].d+".":d>0?"Pain is up "+d+" points since "+L[0].d+". Tell your doctor.":"Pain is unchanged since "+L[0].d+"."):"First entry saved.";
+  $("rHist").className="";
+  $("rHist").innerHTML=L.slice().reverse().map(function(x){return '<div class="help"><div><b>'+x.d+'</b><small>Pain '+x.p+'/10 · '+x.t+' °C · Energy '+x.e+'/5'+(x.n?' · '+esc(x.n):'')+'</small></div></div>'}).join("");
+}
+$("saveR").onclick=function(){
+  var e={d:$("rd").value,p:+$("rp").value,t:+$("rt").value,e:+$("re").value,n:$("rn").value.trim()};
+  S.logs=S.logs.filter(function(x){return x.d!==e.d});S.logs.push(e);save();$("rn").value="";renderR()};
+
+var lastSig="";
+function alertCheck(){var bad=S._A.filter(function(a){return a.lvl==="bad"}),sig=bad.length+":"+Math.round(S._X);if(!bad.length||sig===lastSig)return;lastSig=sig;$("nbad").textContent=bad.length;$("amt").textContent=inr(S._X);$("pop").classList.add("on");$("popClose").focus()}
+$("popClose").onclick=function(){$("pop").classList.remove("on")};
+$("popLetter").onclick=function(){$("pop").classList.remove("on");go("bill");$("mkLetter").click();$("letter").scrollIntoView()};
+document.addEventListener("keydown",function(e){if(e.key==="Escape")$("pop").classList.remove("on")});
+function shrink(f){return createImageBitmap(f).then(function(b){var k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext("2d").drawImage(b,0,0,c.width,c.height);return new Promise(function(r){c.toBlob(r,"image/jpeg",.85)})})}
+$("scanBtn").onclick=function(){$("scanCam").click()};$("scanGal").onclick=function(){$("scanFile").click()};setTimeout(function(){$("scanCam").onchange=$("scanFile").onchange},0);
+$("scanFile").onchange=async function(){
+  var f=this.files[0],st=$("scanSt");this.value="";if(!f)return;
+  try{
+    var sample=window.claude&&await claude.use("sample");
+    if(!sample){st.textContent="Bill scanning is not available here. Add lines by typing or voice.";return}
+    st.textContent="Reading your bill…";
+    var blob=await shrink(f);
+    var res=await sample.json("This image is an itemised hospital bill from India. Extract every charged line. Return only JSON: {\"items\":[{\"name\":string,\"category\":\"med\"|\"test\"|\"room\"|\"proc\"|\"other\",\"qty\":number,\"unit_price\":number}]}. unit_price is the price of ONE unit in rupees; if only a line total is shown, divide it by qty. Use category med for medicines, injections and IV fluids, test for lab tests and scans, room for bed and nursing, proc for procedures and doctor fees. Skip totals, taxes and discounts.",{images:[blob]});
+    var n=0;(res&&res.items||[]).forEach(function(x){var p=parseFloat(x.unit_price),q=parseFloat(x.qty)||1;if(!x.name||isNaN(p))return;S.items.push({n:String(x.name).slice(0,80),c:["med","test","room","proc","other"].indexOf(x.category)>-1?x.category:"other",q:q,p:p,m:0});n++});
+    save();render();
+    st.textContent=n?"Added "+n+" lines. Check that names and prices were read correctly.":"No bill lines found. Try a clearer, well-lit photo.";
+    alertCheck();
+  }catch(e){st.textContent=(e&&e.code==="not_granted")?"Permission to read the photo was declined.":"Could not read the bill. Try a clearer photo."}
+};
+/* Reminders */
+S.meds=S.meds||[];S.taken=S.taken||{};
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function nowHM(){var d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function fmt(t){var h=+t.slice(0,2);return (h%12||12)+":"+t.slice(3)+(h<12?" am":" pm")}
+function active(m){return !m.days||Math.floor((new Date(today())-new Date(m.start))/864e5)<m.days}
+function renderRem(){
+  var td=today(),taken=S.taken[td]||{},rows=[],n=nowHM();
+  S.meds.forEach(function(m){if(active(m))m.times.forEach(function(t){rows.push({m:m,t:t,k:m.id+"@"+t})})});
+  rows.sort(function(a,b){return a.t<b.t?-1:1});
+  var done=rows.filter(function(r){return taken[r.k]}).length;
+  $("rsum").textContent=rows.length?done+" of "+rows.length+" doses taken today.":"";
+  $("rlist").className=rows.length?"":"hint";
+  $("rlist").innerHTML=rows.length?rows.map(function(r){var d=taken[r.k],late=!d&&r.t<n;return '<div class="help"><div><b>'+esc(r.m.n)+'</b><small>'+fmt(r.t)+(r.m.d?' · '+esc(r.m.d):'')+(late?' · <b style="color:var(--bad)">Due</b>':'')+'</small></div>'+(d?'<span class="tag ok">Taken</span>':'<button class="btn" data-k="'+r.k+'" type="button">Mark taken</button>')+'</div>'}).join(""):"No reminders yet. Add a medicine below.";
+  $("mlist").innerHTML=S.meds.length?S.meds.map(function(m){return '<div class="help"><div><b>'+esc(m.n)+'</b><small>'+m.times.map(fmt).join(", ")+(m.days?' · '+m.days+' days from '+m.start:'')+'</small></div><button class="btn alt" data-r="'+m.id+'" type="button">Remove</button></div>'}).join(""):"";
+  document.querySelectorAll("[data-k]").forEach(function(b){b.onclick=function(){var t=today();S.taken[t]=S.taken[t]||{};S.taken[t][b.dataset.k]=1;save();renderRem()}});
+  document.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){S.meds=S.meds.filter(function(m){return String(m.id)!==b.dataset.r});save();renderRem()}});
+}
+function addMed(name,dose,days,times){
+  if(!name||!times.length)return false;
+  S.meds.push({id:Date.now()+Math.floor(Math.random()*1000),n:name,d:dose,days:days||0,start:today(),times:times.sort()});save();renderRem();return true}
+$("rmAdd").onclick=function(){
+  var t=[].slice.call(document.querySelectorAll(".tm:checked")).map(function(c){return c.value});
+  if($("rmc").value&&t.indexOf($("rmc").value)<0)t.push($("rmc").value);
+  if(!addMed($("rmn").value.trim(),$("rmd").value.trim(),parseInt($("rmk").value)||0,t)){alert("Enter a medicine name and choose at least one time.");return}
+  $("rmn").value="";$("rmd").value="";$("rmk").value=""};
+$("rmImp").onclick=function(){
+  var L=S.rx.split(/\n/).map(function(x){return x.trim()}).filter(Boolean),n=0;
+  if(!L.length){alert("Add medicines to the prescription list on the Bill check tab first.");return}
+  L.forEach(function(x){if(!S.meds.some(function(m){return m.n.toLowerCase()===x.toLowerCase()})){addMed(x,"",0,["08:00","21:00"]);n++}});
+  alert(n?n+" medicines added at 8 am and 9 pm. Change the times to match your doctor’s instructions.":"All prescription medicines are already added.")};
+$("rmMic").onclick=function(){var b=this;listen(b,function(t){$("rmn").value=t})};
+$("rmNotif").onclick=function(){if(!window.Notification){alert("This browser does not support notifications. In-page alerts will still work.");return}Notification.requestPermission().then(function(p){$("rmNotif").textContent=p==="granted"?"Alerts on":"Alerts blocked"})};
+$("ics").onclick=async function(){
+  if(!S.meds.length){alert("Add a reminder first.");return}
+  try{var dl=window.claude&&await claude.use("downloads");if(!dl){alert("Calendar download is not available here.");return}
+  var L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//BillGuard//EN"],stamp=today().replace(/-/g,"")+"T000000Z";
+  S.meds.forEach(function(m){m.times.forEach(function(t){L.push("BEGIN:VEVENT","UID:"+m.id+t.replace(":","")+"@billguard","DTSTAMP:"+stamp,"DTSTART:"+m.start.replace(/-/g,"")+"T"+t.replace(":","")+"00","SUMMARY:Take "+m.n.replace(/[,;\n]/g," "),"DESCRIPTION:"+(m.d||"As prescribed").replace(/[,;\n]/g," "),"RRULE:FREQ=DAILY"+(m.days?";COUNT="+m.days:""),"BEGIN:VALARM","TRIGGER:PT0M","ACTION:DISPLAY","DESCRIPTION:Medicine time","END:VALARM","END:VEVENT")})});
+  L.push("END:VCALENDAR");
+  await dl.save({filename:"medicine-reminders.ics",data:new Blob([L.join("\r\n")],{type:"text/calendar"})})}catch(e){if(!e||e.code!=="declined")alert("Could not save the calendar file.")}};
+var toast=document.createElement("div");toast.id="toast";toast.setAttribute("role","alert");toast.innerHTML='<span id="toastT"></span><span><button id="toastGo" type="button">Open</button> <button id="toastX" type="button">Dismiss</button></span>';document.body.appendChild(toast);
+$("toastX").onclick=function(){toast.classList.remove("on")};$("toastGo").onclick=function(){toast.classList.remove("on");go("rem")};
+function beep(){try{var c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();o.stop(c.currentTime+.6)}catch(e){}}
+var fired={};
+function ring(list){var txt="Time to take: "+list.map(function(m){return m.n}).join(", ");$("toastT").textContent=txt;toast.classList.add("on");beep();try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}try{if(window.Notification&&Notification.permission==="granted")new Notification("Medicine time",{body:txt})}catch(e){}}
+function tick(){var td=today(),n=nowHM(),tk=S.taken[td]||{},due=[];
+  S.meds.forEach(function(m){if(active(m))m.times.forEach(function(t){var k=m.id+"@"+t;if(t===n&&!tk[k]&&!fired[td+k]){fired[td+k]=1;due.push(m)}})});
+  if(due.length)ring(due);renderRem()}
+setInterval(tick,15000);renderRem();
+
+/* Fun corner */
+var JOKES=["Why did the doctor carry a red pen? In case they needed to draw blood.","What do you call a sleepy bull? A bulldozer.","Why don’t eggs tell jokes? They’d crack each other up.","What did the pillow say to the blanket? Let’s get cozy."];
+var hist=[];
+function say(role,t){var d=document.createElement("div");d.className="msg "+(role==="user"?"u":"a");d.textContent=t;$("chat").appendChild(d);$("chat").scrollTop=1e9;return d}
+async function chat(text){
+  if(!text)return;
+  say("user",text);hist.push({role:"user",content:text});
+  var bubble=say("assistant","…");
+  try{
+    var sample=window.claude&&await claude.use("sample");
+    if(!sample)throw {code:"na"};
+    var m=hist.slice(-7).map(function(x){return{role:x.role,content:x.content}});
+    m[0].content="Instructions: You are a warm, playful companion for a patient resting in a hospital or at home. Keep replies short (under 90 words), cheerful, clean and kind. Never give medical advice or comment on medicines or treatment; if asked, say to ask the doctor or nurse. Avoid scary, violent or sad topics. If the patient mentions severe pain, trouble breathing or feeling very unwell, tell them to call the nurse or doctor, or 108, right away. Reply in "+$("fl").value+".\n\nPatient says: "+m[0].content;
+    var r=await sample(m,{cache:false,modelTier:"quick",onText:function(x){bubble.textContent=x.text}});
+    bubble.textContent=r.text;hist.push({role:"assistant",content:r.text});
+  }catch(e){
+    var j=JOKES[Math.floor(Math.random()*JOKES.length)];
+    bubble.textContent=(e&&e.code==="not_granted")?"No problem. Here is a joke instead: "+j:"The AI companion is not reachable right now. Here is a joke: "+j;
+    hist.pop();
+  }
+}
+$("send").onclick=function(){var v=$("chatIn").value.trim();$("chatIn").value="";chat(v)};
+$("chatIn").onkeydown=function(e){if(e.key==="Enter")$("send").click()};
+document.querySelectorAll("[data-p]").forEach(function(b){b.onclick=function(){chat(b.dataset.p)}});
+render();renderR();
+</script>
+</body>
+</html>
